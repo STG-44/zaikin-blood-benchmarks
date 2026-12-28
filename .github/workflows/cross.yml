@@ -1,7 +1,7 @@
 name: Vector comparison
 on:
   push:
-    branches: [main, feat/vec3-dot]
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -34,8 +34,8 @@ jobs:
           rustup toolchain install 1.91.1 --profile minimal
           cd blood
           blood --version
-          blood pkg lock
-          cat package.lock
+          blood pkg fetch
+          git diff --exit-code -- package.lock
           blood check
       - name: Run paired benchmark
         run: python3 run.py
