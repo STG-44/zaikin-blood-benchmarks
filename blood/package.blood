@@ -1,0 +1,9 @@
+Package {
+    name: "trial"
+    src: "."
+    toolchain: "0.0.25"
+    deps: [
+        Dep { name: "math", source: .Blood }
+        Dep { name: "zmath", source: .Git { url: "https://github.com/STG-44/zaikin-blood-math.git", rev: "34827f6b19c31c0261d9b92c7ac79513a6d49710" } }
+    ]
+}

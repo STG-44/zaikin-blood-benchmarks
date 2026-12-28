@@ -1,0 +1,40 @@
+namespace wide
+
+priv fn point(i: u64) -> zmath.Vec3 {
+    zmath.Vec3.new(
+        ((i * 17 + 11) % 251).to_f32() - 125.0,
+        ((i * 19 + 23) % 239).to_f32() - 119.0,
+        ((i * 29 + 7) % 233).to_f32() - 116.0,
+    )
+}
+
+// Track winding separately. These thin triangles have exact signed double area +1.
+priv fn oriented() -> u64 {
+    let correct = 0u64
+    for k in 8192u64..9216u64 {
+        let n = k.to_f32()
+        let a = zmath.Vec3.new(n + 1.0, n, 0.0)
+        let b = zmath.Vec3.new(n + 2.0, n + 1.0, 0.0)
+        if a.cross(b).z == 1.0 { correct += 1 }
+    }
+    correct
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let points: Vec<zmath.Vec3> = []
+    for i in 0u64..32768u64 {
+        points.push(point(i))
+    }
+    let sum = 0.0f64
+    let start = std.perf.now_ns()
+    for pass in 1u64..257u64 {
+        for i in 0u64..32768u64 {
+            let c = points[i].cross(points[(i + pass) & 32767u64])
+            sum += c.x.to_f64() + c.y.to_f64() * 3.0 + c.z.to_f64() * 7.0
+        }
+    }
+    let bits = sum.to_bits().black_box()
+    let elapsed = std.perf.now_ns() - start
+    let correct = oriented()
+    std.sys.Stdio.write_out("$bits $elapsed $correct\n")?
+}
