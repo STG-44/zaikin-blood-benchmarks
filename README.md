@@ -6,19 +6,27 @@ A mesh loader may mistake a thin triangle for a degenerate one if the two produc
 to the same number. This experiment measures time on ordinary inputs and tests accuracy on **separate** adversarial inputs.
 The two wide implementations use the same precision policy. The upstream package is a speed and accuracy baseline with different semantics.
 
-| Implementation | Median for 8,388,608 crosses | MAD | Exact +1 on thin cases |
+Each cell gives the median ± median absolute deviation for 8,388,608 cross products, including the checksum.
+The last column applies independently to each run.
+
+| Implementation | Intel Xeon 6975P-C | AMD EPYC 9V45 | Exact +1 on thin cases |
 | --- | ---: | ---: | ---: |
-| [Blood math 0.0.25](blood/baseline.blood), f32 arithmetic | 14.870 ms | 0.019 ms | 0 / 1,024 |
-| [Blood with zmath](blood/wide.blood), f64 intermediates | 25.191 ms | 0.029 ms | 1,024 / 1,024 |
-| [Rust](rust/cross.rs), f64 intermediates | 27.834 ms | 0.008 ms | 1,024 / 1,024 |
+| [Blood math 0.0.25](blood/baseline.blood), f32 arithmetic | 14.870 ± 0.019 ms | 9.947 ± 0.072 ms | 0 / 1,024 |
+| [Blood with zmath](blood/wide.blood), f64 intermediates | 25.191 ± 0.029 ms | 14.307 ± 0.063 ms | 1,024 / 1,024 |
+| [Rust](rust/cross.rs), f64 intermediates | 27.834 ± 0.008 ms | 14.946 ± 0.111 ms | 1,024 / 1,024 |
 
-[Raw samples and metadata](results/cross-linux-52284383064.json) · [Workflow log](https://github.com/STG-44/zaikin-blood-benchmarks/actions/runs/52284383064) · [Tested source](https://github.com/STG-44/zaikin-blood-benchmarks/tree/3315fbb92ead8049706f6e052bd241836d2bec17)
+- Intel · [raw samples](results/cross-linux-52284383064.json) · [log](https://github.com/STG-44/zaikin-blood-benchmarks/actions/runs/52284383064) · [source](https://github.com/STG-44/zaikin-blood-benchmarks/tree/3315fbb92ead8049706f6e052bd241836d2bec17)
+- AMD · [raw samples](results/cross-linux-52284691390.json) · [log](https://github.com/STG-44/zaikin-blood-benchmarks/actions/runs/52284691390) · [source](https://github.com/STG-44/zaikin-blood-benchmarks/tree/a8c22d9203c1d457b0d6ed3eb091414751cc2426)
 
-These results come from a single shared GitHub Actions runner, Intel Xeon 6975P-C, Ubuntu 24.04.5 x86-64.
-They describe one kernel. Changes in machine, toolchain, cache state and workload can change the ranking.
-The baseline took less time on the ordinary workload. Wider intermediates cost about 69% more time in Blood
-and retained the expected determinant on this specific stress set. Code that needs the sign when products nearly
-cancel may benefit from paying that cost selectively, for example while importing a mesh.
+Both runs used shared GitHub Actions hosts on Ubuntu 24.04.5 x86-64. The Intel run generated the lock.
+The AMD run fetched the locked dependencies. Its receipt records the CI merge commit, which has the
+same source tree as the linked branch commit. Both runs agree on all 1,024 stress cases per variant.
+
+The wider Blood implementation took about 69% more time than the f32 baseline on the first host
+and 44% more on the second. The wider products preserve the determinant on these specific inputs.
+This can matter when the sign decides whether an importer keeps a face. Timing here covers only
+one arithmetic kernel. The hosts also differ in VM environment, so these samples cannot isolate CPU
+effects or establish a general language ranking.
 
 ## Reproduce on Linux x86-64
 
